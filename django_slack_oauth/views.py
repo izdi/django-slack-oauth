@@ -33,6 +33,8 @@ class SlackAuthView(RedirectView):
             return self.error_message(api_data['error'])
         slacker, created = SlackUser.objects.get_or_create(slacker=request.user)
         slacker.access_token = api_data['access_token']
+        if api_data['scope'] == 'incoming-webhook':
+            slacker.webook_url = api_data['incoming_webhook']['url']
         slacker.save()
         messages.add_message(self.request, messages.SUCCESS, 'Your account has been successfully updated with '
                                                              'Slack. You can share your messages within your slack '
