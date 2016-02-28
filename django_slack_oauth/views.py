@@ -6,7 +6,6 @@ import urllib
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.urlresolvers import reverse
-from django.core.cache import cache
 from django.http.response import HttpResponseRedirect
 from django.utils.decorators import method_decorator
 from django.views.generic import RedirectView
@@ -14,7 +13,15 @@ from django.views.generic import RedirectView
 import requests
 
 from . import settings
-from .models import SlackUser
+from hub.models import EmploymentRWC, Company, Employee
+from hub.spoke_models import OAuthTokenServer, SpokeOwner, Spoke, DefaultSpokes
+
+from faker import Faker
+faker = Faker()
+
+
+from django_mongoengine.mongo_auth.models import make_password
+
 
 __all__ = (
     'SlackAuthView',
@@ -23,6 +30,36 @@ __all__ = (
 
 class StateMismatch(Exception):
     pass
+
+# TODO: Need to replace this with reading from request.
+def company():
+    return Company.get_or_create(
+        primaryEmail='myprasanna@gmail.com',
+        defaults={
+            'name': 'Test Company',
+        }
+    )
+
+
+def employee():
+    return Employee.get_or_create(email='usman.ghani@gmail.com', defaults={
+        'firstName': 'Usman',
+        'lastName': 'Ghani',
+        'username': 'usman.ghani@gmail.com',
+        'password': make_password(faker.password())
+    })
+
+
+def erole():
+    return EmploymentRWC.get_or_create(company=company(), defaults={
+        'user_cache': employee()
+    })
+
+
+def owner():
+    er = erole()
+    return SpokeOwner.get_or_create(company=er.company,
+        spoke=Spoke.get(DefaultSpokes.SLACK), role=er)
 
 
 class SlackAuthView(RedirectView):
@@ -53,11 +90,7 @@ class SlackAuthView(RedirectView):
         if not api_data['ok']:
             return self.error_message(api_data['error'])
 
-        slacker, _ = SlackUser.objects.get_or_create(slacker=request.user)
-        slacker.access_token = api_data.pop('access_token')
-        slacker.extras = api_data
-        slacker.save()
-
+        OAuthTokenServer.storeOAuthCode(owner(), api_data.pop('access_token'), api_data)
         messages.add_message(request, messages.SUCCESS, 'Your account has been successfully updated with '
                                                         'Slack. You can share your messages within your slack '
                                                         'domain.')
@@ -69,7 +102,7 @@ class SlackAuthView(RedirectView):
 
         params = urllib.urlencode({
             'client_id': settings.SLACK_CLIENT_ID,
-            'redirect_uri': self.request.build_absolute_uri(reverse('slack_auth')),
+            'redirect_uri': self.request.build_absolute_uri(reverse('slack_provisioning:slack_auth')),
             'scope': settings.SLACK_SCOPE,
             'state': state,
         })
@@ -81,23 +114,24 @@ class SlackAuthView(RedirectView):
             'client_id': settings.SLACK_CLIENT_ID,
             'client_secret': settings.SLACK_CLIENT_SECRET,
             'code': code,
-            'redirect_uri': self.request.build_absolute_uri(reverse('slack_auth')),
+            'redirect_uri': self.request.build_absolute_uri(reverse('slack_provisioning:slack_auth')),
         }
 
         return requests.get(settings.SLACK_OAUTH_ACCESS_URL, params=params)
 
     def validate_state(self, state):
-        state_before = cache.get(self.cache_key)
-        cache.delete(self.cache_key)
-        if state_before != state:
-            raise StateMismatch('State mismatch upon authorization completion.'
-                                ' Try new request.')
+        #state_before = cache.get(self.cache_key)
+        #cache.delete(self.cache_key)
+        #if state_before != state:
+         #   raise StateMismatch('State mismatch upon authorization completion.'
+          #                      ' Try new request.')
         return True
 
     def store_state(self):
-        state = str(uuid.uuid4())[:6]
-        cache.set(self.cache_key, state)
-        return state
+        #state = str(uuid.uuid4())[:6]
+        #cache.set(self.cache_key, state)
+        #return state
+        return;
 
     def error_message(self, msg=text_error):
         messages.add_message(self.request, messages.ERROR, '%s' % msg)
