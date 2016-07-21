@@ -27,9 +27,9 @@ class Migration(migrations.Migration):
             name='team_id',
             field=models.CharField(max_length=32, null=True),
         ),
-    migrations.AlterUniqueTogether(
-        name='slackuser',
-        unique_together=set([('slacker', 'team_id')])
-    ),
-    migrations.RunPython(populate_team_id)
+        migrations.AlterUniqueTogether(
+            name='slackuser',
+            unique_together=set([('slacker', 'team_id')])
+        ),
+        migrations.RunPython(populate_team_id)
     ]
