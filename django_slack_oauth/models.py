@@ -13,6 +13,7 @@ __all__ = (
 class SlackUser(models.Model):
     slacker = models.OneToOneField(settings.AUTH_USER_MODEL, primary_key=True, related_name='slack_user')
     access_token = models.CharField(max_length=64, null=True)
+    team_id = models.CharField(max_length=32, null=True)
     extras = JSONField(null=True)
 
     def is_slacked(self):
@@ -23,3 +24,4 @@ class SlackUser(models.Model):
 
     class Meta:
         db_table = 'slack_user'
+        unique_together = ('slackuser', 'team_id')

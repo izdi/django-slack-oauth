@@ -55,6 +55,7 @@ class SlackAuthView(RedirectView):
 
         slacker, _ = SlackUser.objects.get_or_create(slacker=request.user)
         slacker.access_token = api_data.pop('access_token')
+        slacker.team_id = api_data.pop('team_id')
         slacker.extras = api_data
         slacker.save()
 
