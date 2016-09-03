@@ -120,18 +120,16 @@ class SlackAuthView(RedirectView):
         return requests.get(settings.SLACK_OAUTH_ACCESS_URL, params=params)
 
     def validate_state(self, state):
-        #state_before = cache.get(self.cache_key)
-        #cache.delete(self.cache_key)
-        #if state_before != state:
-         #   raise StateMismatch('State mismatch upon authorization completion.'
-          #                      ' Try new request.')
+        state_before = OAuthTokenServer.getState(owner())
+        if state_before != state:
+            raise StateMismatch('State mismatch upon authorization completion.'
+                                ' Try new request.')
         return True
 
     def store_state(self):
-        #state = str(uuid.uuid4())[:6]
-        #cache.set(self.cache_key, state)
-        #return state
-        return;
+        state = str(uuid.uuid4())[:6]
+        OAuthTokenServer.storeState(owner(), state)
+        return state;
 
     def error_message(self, msg=text_error):
         messages.add_message(self.request, messages.ERROR, '%s' % msg)
