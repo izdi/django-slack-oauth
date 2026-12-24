@@ -15,9 +15,10 @@ __all__ = (
 
 
 def log_request(request, api_data):
+    extras = api_data.copy()
     SlackOAuthRequest.objects.create(
-        access_token=api_data.pop('access_token'),
-        extras=api_data
+        access_token=extras.pop('access_token'),
+        extras=extras
     )
 
     return request, api_data
