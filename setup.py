@@ -32,5 +32,6 @@ setup(
         'Django>=1.8',
         'requests',
         'jsonfield',
+        'six',
     ],
 )
